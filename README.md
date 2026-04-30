@@ -1,82 +1,152 @@
-# 🤱 Mumzworld Customer Chatbot — Python / FastAPI Version
+# Mumzworld Consumer Chatbot
 
-> Full Python rewrite of the Mumzworld AI chatbot. FastAPI backend, Motor async MongoDB driver, Groq LLM with agentic tool calling.
+An AI-powered customer support chatbot for Mumzworld — the largest e-commerce platform for mothers and babies in the Middle East. Built with FastAPI, MongoDB, and Groq LLM with agentic tool calling.
 
-## Stack
+---
 
-| Layer | Technology |
-|---|---|
-| **API Framework** | FastAPI + Uvicorn |
-| **Database** | MongoDB via Motor (async) |
-| **Data Validation** | Pydantic v2 |
-| **LLM** | Groq API → Llama 3.3 70B |
-| **HTTP Client** | httpx (async) |
-| **Config** | pydantic-settings + dotenv |
-| **Frontend** | Vanilla JS single HTML file |
-
-## Setup & Run (5 minutes)
+## Quick Start (under 5 minutes)
 
 ### Prerequisites
-- Python 3.10+
-- MongoDB running locally (`brew services start mongodb-community`)
-- Free Groq API key from [console.groq.com](https://console.groq.com)
+- Python 3.12
+- MongoDB running locally (`brew install mongodb-community && brew services start mongodb-community`)
+- A free [Groq API key](https://console.groq.com)
 
-### 1. Install dependencies
+### 1. Clone & set up environment
 ```bash
-cd mumzworld-python/backend
+git clone https://github.com/Tusharpatil1802/Mumzworld-consumer-chatbot.git
+cd Mumzworld-consumer-chatbot
+
+conda create -n myenv python=3.12
+conda activate myenv
 pip install -r requirements.txt
 ```
 
 ### 2. Configure environment
 ```bash
 cp .env.example .env
+# Edit .env and add your GROQ_API_KEY
 ```
-Edit `.env`:
-```
-MONGO_URI=mongodb://localhost:27017/mumzworld
-GROQ_API_KEY=gsk_your_key_here
-LLM_MODEL=llama-3.3-70b-versatile
+
+Your `.env` should look like:
+GROQ_API_KEY=your_groq_api_key_here
+MONGODB_URL=mongodb://localhost:27017
+DATABASE_NAME=mumzworld
 PORT=8000
-```
+LLM_MODEL=meta-llama/llama-4-scout-17b-16e-instruct
 
 ### 3. Seed the database
 ```bash
-python seed/seed.py
+python seed.py
 ```
 
-### 4. Start the server
+### 4. Run the server
 ```bash
 python main.py
 ```
 
-### 5. Open the app
-Go to **http://localhost:8000**
+Open **http://localhost:8000** in your browser.
 
-### Demo Customer IDs
-| ID | Name | Orders |
-|---|---|---|
-| `MZ-1001` | Sara Al Mansouri | 4 orders (in transit, processing, 2 delivered) |
-| `MZ-1002` | Fatima Hassan | 2 orders (shipped, delivered) |
-| `MZ-1003` | Aisha Khalid | 0 orders |
+### 5. Test it
+- Enter Customer ID: `MZ-1001` (Sara Al Mansouri) or `MZ-1002` (Fatima Hassan)
+- Try: "Track my order", "Order history", "Browse strollers"
+- Type in Arabic to get Arabic responses
 
-## API Docs
-FastAPI auto-generates docs at **http://localhost:8000/docs**
+---
 
 ## Project Structure
-```
-backend/
-├── main.py              ← FastAPI app, lifespan, routes registration
-├── config.py            ← pydantic-settings (reads .env)
-├── database.py          ← Motor async MongoDB connection
-├── models/
-│   └── schemas.py       ← Pydantic request/response models
+Mumzworld-consumer-chatbot/
+├── main.py                  # FastAPI app entry point, lifespan, routing
+├── config.py                # Settings via pydantic-settings + .env
+├── database.py              # MongoDB connection (Motor async driver)
+├── seed.py                  # Populates DB with demo customers, orders, products
+├── requirements.txt
+├── frontend/
+│   └── index.html           # Single-page chat UI (vanilla JS)
 ├── routes/
-│   └── chat.py          ← POST /api/chat, /identify, GET /categories
+│   └── chat.py              # POST /api/chat and /api/chat/identify endpoints
+├── models/
+│   └── schemas.py           # Pydantic request/response schemas
 ├── services/
-│   ├── data_service.py  ← All MongoDB async queries
-│   └── llm_service.py   ← Groq agentic loop with tool calling
-└── seed/
-    └── seed.py          ← Demo data population script
-frontend/
-└── index.html           ← Single-file chat UI
+│   ├── data_service.py      # All MongoDB queries (customers, orders, products)
+│   └── llm_service.py       # Groq API calls + agentic tool-calling loop
+└── evals/
+└── test_chat.py          # Automated eval suite
+
+---
+
+## Architecture
+
+### Why this design?
+
+**Agentic tool-calling loop** (`services/llm_service.py`)
+
+Instead of one monolithic prompt, the LLM is given tools (functions) it can call to fetch real data from MongoDB. The loop runs up to 3 iterations:
+1. User message → LLM decides which tool to call
+2. Tool executes → result appended to conversation
+3. LLM generates final grounded response
+
+This means the model **cannot hallucinate order numbers or prices** — it can only use data returned by tools.
+
+**Why Groq?**
+- Sub-second inference latency — critical for a chat UI
+- OpenAI-compatible API — easy to swap models
+- Free tier sufficient for development and demos
+
+**Why MongoDB + Motor?**
+- Flexible schema suits e-commerce product catalogs
+- Motor provides async MongoDB access compatible with FastAPI
+- Text indexes enable Arabic + English full-text product search natively
+
+**Why FastAPI?**
+- Native async support matches Motor and httpx
+- Auto-generates OpenAPI docs at `/docs`
+- Pydantic integration for request validation
+
+---
+
+## Model Choice & Tradeoffs
+
+| Model | Tool Calling | Speed | Rate Limit |
+|---|---|---|---|
+| `meta-llama/llama-4-scout-17b-16e-instruct` | Best | Fast | High |
+| `llama-3.3-70b-versatile` | Occasional errors | Slow | Low |
+| `llama-3.1-8b-instant` | Good | Very fast | Very high |
+
+---
+
+## Multilingual Support
+
+- Product data stored with English and Arabic fields (`name`/`name_ar`, `status`/`status_ar`)
+- System prompt instructs the model to detect language and respond natively
+- Arabic responses generated by the LLM, not translated post-hoc
+- Demo Arabic customer: `MZ-1002` — type in Arabic to trigger Arabic mode
+
+---
+
+## Known Failure Modes
+
+| Failure | Cause | Mitigation |
+|---|---|---|
+| `tool_use_failed` 400 error | Some models inject URLs into function arguments | Use `llama-4-scout`; explicit rules in system prompt |
+| 429 rate limit | Groq free tier limits | Use `llama-3.1-8b-instant` for higher limits |
+| Index conflict on startup | Old MongoDB text index with different field names | Run `db.products.dropIndexes()` in mongosh |
+
+---
+
+## Running Evals
+
+```bash
+conda activate myenv
+python evals/test_chat.py
 ```
+
+---
+
+## Demo Customer IDs
+
+| ID | Name | Language |
+|---|---|---|
+| MZ-1001 | Sara Al Mansouri | English |
+| MZ-1002 | Fatima Hassan | Arabic |
+| MZ-1003 | Aisha Khalid | English |
+| MZ-1004 | Layla Nasser | English |
