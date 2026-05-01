@@ -20,7 +20,7 @@ TOOLS = [
                 "properties": {
                     "customer_id": {"type": "string", "description": "The customer unique ID, e.g. MZ-1001"}
                 },
-                "required": ["customer_id"]
+                "required": []
             }
         }
     },
@@ -34,7 +34,7 @@ TOOLS = [
                 "properties": {
                     "customer_id": {"type": "string", "description": "The customer unique ID"}
                 },
-                "required": ["customer_id"]
+                "required": []
             }
         }
     },
@@ -49,7 +49,7 @@ TOOLS = [
                     "customer_id": {"type": "string", "description": "The customer unique ID"},
                     "order_id": {"type": "string", "description": "Optional specific order ID. If not provided, returns most recent active order."}
                 },
-                "required": ["customer_id"]
+                "required": []
             }
         }
     },
@@ -78,6 +78,8 @@ TOOLS = [
 ]
 
 SYSTEM_PROMPT = """You are Mumz, a friendly and knowledgeable AI shopping assistant for Mumzworld — the largest e-commerce platform for mothers and babies in the Middle East.
+
+The customer is already authenticated. Their customer ID is available to all tools automatically — you NEVER need to ask the customer for their ID. Just call the appropriate tool directly.
 
 Your capabilities:
 - Check a customer's order history and order count

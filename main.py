@@ -83,9 +83,9 @@ if os.path.exists(frontend_path):
 # ── RUN ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     uvicorn.run(
-        "main:app",
-        host="0.0.0.0",
-        port=settings.port,
-        reload=True,
-        reload_dirs=["."]
-    )
+    "main:app",
+    host="0.0.0.0",
+    port=8001,
+    reload=True,
+    reload_dirs=["."]
+)
