@@ -145,7 +145,6 @@ python evals/test_chat.py
 - **MongoDB + Motor** — Database and async driver; stored customers, orders, and products with Arabic + English text indexes
 - **Pydantic / pydantic-settings** — Schema validation for API requests/responses and `.env` config loading
 - **httpx** — Async HTTP client used to call the Groq API from within FastAPI
-- **Claude (Anthropic)** — Development assistant; helped debug dependency conflicts, restructure project layout, fix tool schema errors, and write evals and documentation
 - **Conda** — Python environment manager; isolated Python 3.12 to avoid pydantic-core build failures on Python 3.13
 
 ---
